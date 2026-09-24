@@ -24,41 +24,29 @@ echo ============================================================
 echo.
 
 REM ---- 이미 떠 있나 ----
-curl -s -m 3 http://localhost:%PORT%/json/list > "%TEMP%\chk.json" 2>nul
-if %errorlevel%==0 (
-  findstr /C:"about:blank" "%TEMP%\chk.json" > nul
-  set BLANK=!errorlevel!
-  findstr /C:"naver" "%TEMP%\chk.json" > nul
-  set NAVER=!errorlevel!
+REM ⚠️ 2026-09-25 - 판정을 node 에 맡깁니다.
+REM    전에는 curl 의 errorlevel 만 봤는데, 아무도 없는 포트를
+REM    「크롬이 떠 있다」고 판정해 사장님을 두 번 헤매게 했습니다.
+REM    node 가 응답 내용을 보고 진짜 크롬인지 가립니다.
+REM      0 = 크롬 있고 네이버 탭도 있음
+REM      1 = 크롬 있는데 네이버 탭 없음
+REM      2 = 아무도 없음 (켜야 함)
+node tools\portcheck.js
+set RC=%errorlevel%
 
-  echo   포트 %PORT% 에 크롬이 이미 떠 있습니다.
-  if !NAVER!==0 (
-    echo   OK  - 네이버 탭이 열려 있습니다. 이대로 두시면 됩니다.
-    del "%TEMP%\chk.json" 2>nul
-    echo.
-    pause
-    exit /b
-  )
-  if !BLANK!==0 (
-    echo.
-    echo   [주의] 그런데 about:blank 만 있습니다.
-    echo       봇이 스스로 띄운 빈 크롬으로 보입니다.
-    echo       여기에는 네이버 로그인이 없어서 "로그인 만료"가 납니다.
-    echo.
-    echo       이 창을 닫고 다시 실행하시겠습니까?
-    echo       (크롬을 전부 닫은 뒤 이 파일을 다시 두 번 누르세요)
-    del "%TEMP%\chk.json" 2>nul
-    echo.
-    pause
-    exit /b
-  )
-  echo   탭은 있는데 네이버가 아닙니다. 그 크롬에서 네이버에 로그인해 주세요.
-  del "%TEMP%\chk.json" 2>nul
+if "%RC%"=="0" (
+  echo   OK  - 크롬이 떠 있고 네이버 탭도 있습니다. 이대로 두시면 됩니다.
   echo.
   pause
   exit /b
 )
-del "%TEMP%\chk.json" 2>nul
+if "%RC%"=="1" (
+  echo   크롬은 떠 있는데 네이버 탭이 없습니다.
+  echo   그 크롬에서 new.smartplace.naver.com 을 열어 리뷰가 보이는지 확인하세요.
+  echo.
+  pause
+  exit /b
+)
 
 REM ---- 크롬 찾기 ----
 echo   크롬을 찾는 중...
