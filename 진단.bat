@@ -44,7 +44,7 @@ if exist ".env" (
   if !errorlevel!==0 (
     for /f "tokens=2 delims==" %%a in ('findstr /C:"CHROME_DEBUG_PORT" .env') do set PORTVAL=%%a
     if "!PORTVAL!"=="" (
-      echo     [!] CHROME_DEBUG_PORT 가 비어 있습니다
+      echo     [주의] CHROME_DEBUG_PORT 가 비어 있습니다
       echo         -^> 봇 전용 프로필로 띄웁니다
       echo         -^> 네이버가 자동화로 알아보고 리뷰를 막을 수 있습니다
     ) else (
@@ -52,7 +52,7 @@ if exist ".env" (
       echo         이 방식이 네이버 눈에 사람과 구별되지 않습니다
     )
   ) else (
-    echo     [!] .env 에 CHROME_DEBUG_PORT 가 없습니다
+    echo     [주의] .env 에 CHROME_DEBUG_PORT 가 없습니다
     echo         -^> 봇 전용 프로필로 띄웁니다
     echo         -^> 2026-09-07 에 이 방식이 막혀서 고생했습니다
   )
@@ -61,16 +61,38 @@ if exist ".env" (
 )
 echo.
 
-REM ---- 3. 로그인 세션 폴더 ----
-echo [3] 로그인 세션
-if exist "C:\chrome-bot\Default\Cookies" (
-  for %%F in ("C:\chrome-bot\Default\Cookies") do (
-    echo     세션 파일 있음 - 마지막 갱신 %%~tF
+REM ---- 3. 지금 붙어 있는 크롬이 누구 것인가 ----
+REM
+REM ⚠️ 2026-09-25 — 여기가 중요합니다.
+REM    전에는 C:\chrome-bot 폴더만 봤습니다. 그런데 [2]가 「사장님 크롬에 붙는다」인데도
+REM    「세션이 없다」고 나와 서로 모순됐습니다. 사장님이 헷갈리셨습니다.
+REM
+REM    진짜로 봐야 할 것은 「지금 포트에 떠 있는 크롬에 무엇이 열려 있나」 입니다.
+REM      about:blank 하나뿐  -^> 봇이 스스로 띄운 빈 크롬 (로그인 없음)
+REM      네이버 탭이 있음     -^> 사장님 크롬. 정상
+echo [3] 지금 붙어 있는 크롬
+curl -s -m 3 http://localhost:9222/json/list > "%TEMP%\tabs.json" 2>nul
+if %errorlevel%==0 (
+  findstr /C:"naver" "%TEMP%\tabs.json" > nul
+  if !errorlevel!==0 (
+    echo     OK  - 네이버 탭이 열려 있습니다. 사장님 크롬입니다
+  ) else (
+    findstr /C:"about:blank" "%TEMP%\tabs.json" > nul
+    if !errorlevel!==0 (
+      echo     [X] about:blank 만 있습니다
+      echo         봇이 스스로 띄운 빈 크롬입니다. 여기엔 네이버 로그인이 없습니다
+      echo         -^> 이것이 "로그인 만료"의 진짜 원인입니다
+      echo         -^> 크롬켜기.bat 을 실행하세요
+    ) else (
+      echo     [주의] 크롬은 있는데 네이버 탭이 없습니다
+      echo         -^> 그 크롬에서 new.smartplace.naver.com 에 로그인하세요
+    )
   )
 ) else (
-  echo     [X] C:\chrome-bot 에 세션이 없습니다
-  echo         -^> node login.js 로 로그인해야 합니다
+  echo     [X] 포트 9222 에 아무도 없습니다
+  echo         -^> 크롬켜기.bat 을 실행하세요
 )
+del "%TEMP%\tabs.json" 2>nul
 echo.
 
 REM ---- 4. PM2 가 돌고 있나 ----
@@ -79,7 +101,7 @@ call pm2 list 2>nul | findstr /C:"review" > nul
 if %errorlevel%==0 (
   call pm2 list
 ) else (
-  echo     [!] PM2 에 리뷰봇이 없거나 PM2 가 없습니다
+  echo     [주의] PM2 에 리뷰봇이 없거나 PM2 가 없습니다
 )
 echo.
 
@@ -87,11 +109,11 @@ echo ============================================================
 echo   무엇을 하면 되나
 echo ============================================================
 echo.
-echo   [1] 이 X 이면   크롬을 켜세요. 봇이 스스로 켜기도 합니다
-echo   [2] 가 [!] 이면  전용 프로필이라 네이버가 막을 수 있습니다
-echo                    .env 에 CHROME_DEBUG_PORT=9222 를 넣고
-echo                    평소 쓰는 크롬을 디버그 모드로 켜는 편이 안전합니다
-echo   [3] 이 X 이면   node login.js
+echo   [3] 이 X 이면  -^>  크롬켜기.bat 을 두 번 누르세요
+echo                     그것이 거의 모든 경우의 답입니다
+echo.
+echo   그 뒤에 크롬에서 new.smartplace.naver.com 에 리뷰가 보이는지 보고,
+echo   보이면  pm2 restart naver-review-bot
 echo.
 echo   그래도 안 되면 이 화면을 통째로 찍어서 보내주세요.
 echo.

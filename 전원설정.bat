@@ -85,7 +85,7 @@ powercfg /q SCHEME_CURRENT SUB_BUTTONS LIDACTION | findstr /C:"전원 설정 인
 echo.
 echo   둘 다 0 이면 제대로 걸린 것입니다.
 echo.
-echo   [!] 윈도우가 크게 업데이트되면 또 풀릴 수 있습니다.
+echo   [주의] 윈도우가 크게 업데이트되면 또 풀릴 수 있습니다.
 echo      리뷰봇이나 크롤러가 며칠 멈추면 이 파일을 다시 실행해 보세요.
 echo.
 pause
