@@ -48,6 +48,17 @@
 
 ---
 
+## 🆕 26-11-22 — 리뷰 알림을 사장앱 푸시로
+
+```
+사장님  「백석의 경우 리뷰 확인을 문자로 받아서 하는데 혹시 알림으로 대체할 수 있는지?」
+notify.js  사장앱 푸시 먼저 (OWNER_PUSH_URL · OWNER_BOT_KEY) → 안 되면 옛 솔라피 문자 → 카카오
+사장앱     owner-api ?a=botpush — 헤더 x-bot-key 가 Netlify OWNER_BOT_KEY 와 같을 때만 · subs/baekseok 로
+열쇠       ~/리뷰봇_알림키.txt (이 Mac · 저장소 X) → Netlify 환경변수 + 노트북 .env 세 줄
+⚠️ 노트북에서 git pull · pm2 restart naver-review-bot 해야 새 notify.js 가 돎
+⚠️ 사장앱 알림이 0대면(폰 구독 없음) 실패로 보고 문자로 넘어감 — 조용히 안 사라짐
+```
+
 ## 1. 좌표
 
 | 무엇 | 값 |

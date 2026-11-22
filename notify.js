@@ -116,10 +116,26 @@ async function sendKakaoMemo(text, linkUrl) {
   return "카카오(나에게 보내기)";
 }
 
+/* 🔔 26-11-22 사장님 「백석의 경우 리뷰 확인을 문자로 받아서 하는데 혹시 알림으로 대체할 수 있는지?」
+   → 사장앱(Netlify) 푸시를 먼저 · 안 되면 옛 길(솔라피 문자 → 카카오 나에게)
+   .env  OWNER_PUSH_URL = https://endearing-frangollo-dc109d.netlify.app/.netlify/functions/owner-api?a=botpush
+         OWNER_BOT_KEY  = (사장앱 Netlify 환경변수 OWNER_BOT_KEY 와 같은 값 · 저장소에 적지 않음)
+   ⚠️ 둘 중 하나라도 비면 이 길은 조용히 건너뜀 → 옛 문자 그대로 */
+async function sendOwnerPush(text, linkUrl) {
+  const url = env("OWNER_PUSH_URL"), key = env("OWNER_BOT_KEY");
+  if (!url || !key) return null;
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-bot-key": key },
+    body: JSON.stringify({ code: env("OWNER_STORE") || "baekseok", title: "⭐ 리뷰봇", body: String(text).slice(0, 300), link: linkUrl }) });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok || !d.ok) throw new Error(`사장앱 ${res.status} ${JSON.stringify(d).slice(0, 120)}`);
+  if (!d.sent) throw new Error("사장앱 알림 받을 폰이 없음 (사장앱에서 알림 켜기)");
+  return `사장앱 알림 (${d.sent}대)`;
+}
+
 // ─── 공개 함수 ────────────────────────────────────────────────────────────────
 /** 설정된 수단으로 알림을 보낸다. 설정이 없으면 조용히 건너뛴다. */
 export async function sendNotify(text, linkUrl = "https://new.smartplace.naver.com") {
-  for (const [name, fn] of [["솔라피", () => sendSolapi(text)], ["카카오", () => sendKakaoMemo(text, linkUrl)]]) {
+  for (const [name, fn] of [["사장앱", () => sendOwnerPush(text, linkUrl)], ["솔라피", () => sendSolapi(text)], ["카카오", () => sendKakaoMemo(text, linkUrl)]]) {
     try {
       const via = await fn();
       if (via) { console.log(`   📨 알림 전송 완료 — ${via}`); return true; }
