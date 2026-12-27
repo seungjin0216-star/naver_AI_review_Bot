@@ -8,7 +8,7 @@ app.use(cors());
 app.use(express.json());
 
 const PORT = process.env.PORT || 3001;
-const AUTH_TOKEN = process.env.AUTH_TOKEN || "review-bot-2026";
+const AUTH_TOKEN = process.env.AUTH_TOKEN || "";   // 🔐 26-12-27 기본 암호를 뺌 (저장소에 적혀 있던 값 — 다시 쓰지 말 것). 없으면 모두 거절
 
 let browser = null;
 
@@ -37,6 +37,7 @@ async function getBrowser() {
 }
 
 function auth(req, res, next) {
+  if (!AUTH_TOKEN) return res.status(503).json({ error: "AUTH_TOKEN 이 설정되지 않아 닫혀 있습니다" });
   if (req.headers["x-auth-token"] !== AUTH_TOKEN) return res.status(401).json({ error: "Unauthorized" });
   next();
 }
